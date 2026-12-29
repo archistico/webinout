@@ -1,3 +1,4 @@
 *.sh text eol=lf
 *.z binary
 resources/fonts/*.json text eol=lf
+assets/lib/** text eol=lf

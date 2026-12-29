@@ -1,0 +1,4 @@
+MIT License
+
+Tabler - Copyright (c) 2018-2026 The Tabler Authors, codecalm.net Pawel Kuna
+Testo: https://github.com/tabler/tabler/blob/master/LICENSE

@@ -12,14 +12,14 @@
 
 	{{ form_start(form) }}
 	<div class="row">
-		<div class="col-8">
+		<div class="col-6 col-md-8">
 			{{ form_label(form.Attivita) }}
 			{{ form_widget(form.Attivita) }}
 			<div class="text-red li-senza-pallino">
 				{{ form_errors(form.Attivita) }}
 			</div>
 		</div>
-        <div class="col-4">
+        <div class="col-6 col-md-4">
 			{{ form_label(form.Differisci) }}
 			{{ form_widget(form.Differisci) }}
 			<div class="text-red li-senza-pallino">

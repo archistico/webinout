@@ -186,8 +186,11 @@
 
 {% block script %}
 	<script>
-		var movimentiLista = new List('movimenti-lista', {
-			valueNames: ['filtraCategoria', 'filtraDescrizione', 'filtraInizio', 'filtraFine'],
-		});
+		// List.js throws on an empty list.
+		if (document.querySelector('#movimenti-lista .list > *')) {
+			new List('movimenti-lista', {
+				valueNames: ['filtraCategoria', 'filtraDescrizione', 'filtraInizio', 'filtraFine'],
+			});
+		}
 	</script>
 {% endblock %}

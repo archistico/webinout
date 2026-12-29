@@ -75,6 +75,7 @@ In sviluppo non serve compilare gli asset. Se esiste `public/assets/`, le modifi
 * **Fine mese**: un ricorrente del 31 cade l'ultimo giorno nei mesi più corti.
 * **Ricorrenti**: i movimenti li crea l'indirizzo `/cron/ricorrenti/<CRON_TOKEN>`, da chiamare ogni giorno, oppure il comando `php bin/console app:processa-ricorrenti`.
 * **PDF**: usa `tc-lib-pdf` con i font DejaVu già pronti in `resources/fonts/`. I file `.json` e `.z` di quella cartella vanno tenuti insieme.
+* **Interfaccia**: Tabler 1.8.7, jQuery 3.7.1, Select2 4.2.0 e List.js 2.3.1 sono copiati in `assets/lib/`, senza CDN: per aggiornarli si sostituiscono i file. Chart.js e Turbo si aggiornano con `php bin/console importmap:update`. I colori sono in `assets/styles/theme.css`.
 
 ### Configurazione
 

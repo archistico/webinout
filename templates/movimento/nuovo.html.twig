@@ -22,14 +22,14 @@
 
 	{{ form_start(form) }}
 	<div class="row">
-		<div class="col-4">
+		<div class="col-6 col-md-4">
 			{{ form_label(form.Data) }}
 			{{ form_widget(form.Data) }}
 			<div class="text-red li-senza-pallino">
 				{{ form_errors(form.Data) }}
 			</div>
 		</div>
-		<div class="col-8">
+		<div class="col-6 col-md-8">
 			{{ form_label(form.Categoria) }}
 			{{ form_widget(form.Categoria) }}
 			<div class="text-red li-senza-pallino">
@@ -38,14 +38,14 @@
 		</div>
 	</div>
 	<div class="row">
-		<div class="col-4">
+		<div class="col-6 col-md-4">
 			{{ form_label(form.Importo) }}
 			{{ form_widget(form.Importo) }}
 			<div class="text-red li-senza-pallino">
 				{{ form_errors(form.Importo) }}
 			</div>
 		</div>
-		<div class="col-8">
+		<div class="col-6 col-md-8">
 			{{ form_label(form.Tipo) }}
 			{{ form_widget(form.Tipo) }}
 			<div class="text-red li-senza-pallino">

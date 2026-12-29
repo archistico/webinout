@@ -1,0 +1,42 @@
+/* Night-blue palette of the application, applied on top of Tabler's neutral greys. */
+:root,
+[data-bs-theme=dark] {
+    --tblr-gray-50: #f6f8fb;
+    --tblr-gray-100: #eef3f6;
+    --tblr-gray-200: #dce1e7;
+    --tblr-gray-300: #b8c4d4;
+    --tblr-gray-400: #8a97ab;
+    --tblr-gray-500: #6c7a91;
+    --tblr-gray-600: #49566c;
+    --tblr-gray-700: #3a4859;
+    --tblr-gray-800: #182433;
+    --tblr-gray-900: #151f2c;
+    --tblr-gray-950: #040a11;
+    --tblr-dark: #182433;
+    --tblr-dark-darken: #25384f;
+    --tblr-lime: #74b816; /* lime and azure carry black text */
+    --tblr-azure: #4299e1;
+    --tblr-secondary: #6c7a91;
+    --tblr-secondary-fg: #ffffff;
+}
+
+[data-bs-theme=dark] {
+    --tblr-body-bg: #151f2c;
+    --tblr-bg-surface: #182433;
+    --tblr-bg-surface-secondary: #1b293a;
+    --tblr-bg-forms: #151f2c;
+    --tblr-border-color: #25384f;
+}
+
+/* The vertical menu holds many entries: keep it compact and the logo centred. */
+@media (min-width: 992px) {
+    .navbar-vertical.navbar-expand-lg #sidebar-menu .nav-link {
+        min-height: 0;
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+    }
+
+    .navbar-vertical.navbar-expand-lg .navbar-brand {
+        justify-content: center;
+    }
+}

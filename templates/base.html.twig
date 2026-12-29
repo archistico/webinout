@@ -14,10 +14,8 @@
 
 		{% block stylesheets %}
 			<!-- CSS files -->
-			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler-flags.min.css">
-			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler-payments.min.css">
-			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler-vendors.min.css">
-			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler.min.css">
+			<link rel="stylesheet" href="{{ asset('lib/tabler/tabler.min.css') }}">
+			<link rel="stylesheet" href="{{ asset('styles/theme.css') }}">
 			
 			<link rel="stylesheet" href="{{ asset('styles/app.css') }}">
 		{% endblock %}
@@ -77,11 +75,9 @@
 			</div>
 		</div>
 		<!-- Tabler Core -->
-		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/js/tabler.min.js"></script>
-		<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
-		<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/list.js/2.3.1/list.min.js"></script>
+		<script src="{{ asset('lib/jquery/jquery.min.js') }}"></script>
+		<script src="{{ asset('lib/tabler/tabler.min.js') }}"></script>
+		<script src="{{ asset('lib/listjs/list.min.js') }}"></script>
 		{% block script %}{% endblock %}
 	</body>
 </html>

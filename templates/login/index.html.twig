@@ -8,12 +8,9 @@
 		{% include 'partial/_favicon.html.twig' %}
 		<script type="module" src="{{ asset('auth-session.js') }}"></script>
 		<!-- CSS files -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta17/dist/css/tabler-flags.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta17/dist/css/tabler-payments.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta17/dist/css/tabler-vendors.min.css">
 
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/tabler.min.css">
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/demo.min.css">
+		<link rel="stylesheet" href="{{ asset('lib/tabler/tabler.min.css') }}">
+		<link rel="stylesheet" href="{{ asset('styles/theme.css') }}">
 	</head>
 	<body class=" d-flex flex-column" data-bs-theme="dark">
 		<div class="page page-center">
