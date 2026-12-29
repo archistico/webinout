@@ -124,16 +124,4 @@ class MovimentoRicorrenteController extends AbstractController
             'listaPagamenti' => $listaPagamenti,
         ]);
     }
-
-    #[Route('/fiebibqpbmeihkzykquxdbzw', name: 'app_ricorrenti_processa')]
-    public function Processa(MovimentoRicorrenteService $movimentoRicorrenteService): Response
-    {
-        $movimentoRicorrenteService->processaMovimentoRicorrente();
-        
-        return $this->render('movimento_ricorrente/mostra.html.twig', [
-        ]);
-    }
-
-    
-
 }

@@ -28,7 +28,7 @@ Gestionale dei movimenti di entrata/uscita personali.
 
 ### Prerequisiti
 
-* PHP 8.2 o successivo, con le estensioni `pdo_sqlite`, `intl`, `curl`, `mbstring` e `xml`
+* PHP 8.3 o successivo, con le estensioni `pdo_sqlite`, `intl`, `curl`, `mbstring` e `xml`
 * Composer
 * Symfony CLI (per il server locale)
 
@@ -73,7 +73,8 @@ In sviluppo non serve compilare gli asset. Se esiste `public/assets/`, le modifi
 * **Entrate e uscite** dipendono dal nome della categoria macro, `Entrata` o `Uscita`: rinominarla azzera i totali.
 * **Cancellazioni**: categorie, tipi di pagamento, progetti e tipologie si cancellano solo se non sono in uso.
 * **Fine mese**: un ricorrente del 31 cade l'ultimo giorno nei mesi più corti.
-* **Ricorrenti**: i movimenti li crea il comando `php bin/console app:processa-ricorrenti`, da lanciare ogni giorno.
+* **Ricorrenti**: i movimenti li crea l'indirizzo `/cron/ricorrenti/<CRON_TOKEN>`, da chiamare ogni giorno, oppure il comando `php bin/console app:processa-ricorrenti`.
+* **PDF**: usa `tc-lib-pdf` con i font DejaVu già pronti in `resources/fonts/`. I file `.json` e `.z` di quella cartella vanno tenuti insieme.
 
 ### Configurazione
 
@@ -83,6 +84,7 @@ In sviluppo non serve compilare gli asset. Se esiste `public/assets/`, le modifi
 | `APP_SECRET` | segreto dell'applicazione; quello vero va solo in `.env.local` |
 | `DATABASE_URL` | percorso del database |
 | `TRUSTED_PROXIES` | IP del reverse proxy, separati da virgola; mai `REMOTE_ADDR` |
+| `CRON_TOKEN` | segreto dell'indirizzo che crea i ricorrenti; lo genera `update.sh` in `.env.local` |
 
 I valori locali o riservati vanno in `.env.local`, che non è versionato.
 
@@ -96,7 +98,7 @@ I test usano database temporanei e la cartella `var/test-uploads/`, non i dati r
 
 ### Pubblicazione sul server
 
-Aggiornamento, cron, backup e lista delle cose da fare sono in [docs/SERVER.md](docs/SERVER.md).
+Aggiornamento, ricorrenti, backup e lista delle cose da fare sono in [docs/SERVER.md](docs/SERVER.md).
 
 <p align="right">(<a href="#readme-top">torna su</a>)</p>
 

@@ -162,7 +162,7 @@ class MovimentoController extends AbstractController
         $nome_file_pdf = str_replace(" ", "_", $nome_file_pdf);
         $attachment = 'attachment; filename="'.$nome_file_pdf.'"';
 
-        $response = new Response($pdf->Output($nome_file_pdf, 'S'), 200, array('content-type' => 'application/pdf') );
+        $response = new Response($pdf, 200, array('content-type' => 'application/pdf') );
         $response->headers->set('Content-Disposition', $attachment);
         return $response;
     }

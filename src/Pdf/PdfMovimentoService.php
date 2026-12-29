@@ -12,8 +12,12 @@ class PdfMovimentoService
     {
     }
 
-    /** @param Movimento[] $movimenti */
-    public function creaPdf(array $movimenti, \DateTimeInterface $data): PdfMovimentoTemplate
+    /**
+     * @param Movimento[] $movimenti
+     *
+     * @return string the PDF file
+     */
+    public function creaPdf(array $movimenti, \DateTimeInterface $data): string
     {
         $printedAt = \DateTimeImmutable::createFromInterface($data)->setTimezone(new \DateTimeZone('Europe/Rome'));
         $formatter = new NumberFormatter('it_IT', NumberFormatter::CURRENCY);
@@ -31,29 +35,18 @@ class PdfMovimentoService
             ? 'Dal '.(new \DateTimeImmutable($dates[0]))->format('d/m/Y').' al '.(new \DateTimeImmutable($dates[count($dates) - 1]))->format('d/m/Y')
             : 'Nessun movimento registrato';
 
-        $pdf = new PdfMovimentoTemplate('P', 'mm', 'A4', true, 'UTF-8', false);
+        $pdf = new PdfMovimentoTemplate();
         $pdf->setReportContext($printedAt, $period, count($movimenti));
-        $pdf->SetCreator('INOUT');
-        $pdf->SetAuthor('INOUT');
-        $pdf->SetTitle('Movimenti - '.$printedAt->format('d/m/Y'));
-        $pdf->SetSubject('Riepilogo e dettaglio dei movimenti');
-        $pdf->SetMargins(12, 44, 12);
-        $pdf->SetHeaderMargin(10);
-        $pdf->SetFooterMargin(12);
-        $pdf->SetAutoPageBreak(true, 19);
-        $pdf->setFontSubsetting(true);
-        $pdf->SetFont('dejavusans', '', 9);
-        $pdf->setCellHeightRatio(1.3);
-        $pdf->AddPage();
-
+        $pdf->setCreator('INOUT');
+        $pdf->setAuthor('INOUT');
+        $pdf->setTitle('Movimenti - '.$printedAt->format('d/m/Y'));
+        $pdf->setSubject('Riepilogo e dettaglio dei movimenti');
+        $pdf->addPage(['format' => 'A4', 'orientation' => 'P', 'margin' => ['PL' => 12, 'PR' => 12, 'PT' => 10, 'PB' => 12, 'CT' => 44, 'CB' => 19]]);
         $this->drawSummary($pdf, $formatter, $totals);
-        $pdf->SetY(76);
-        $pdf->SetFont('dejavusans', '', 9);
-        $pdf->SetTextColor(22, 40, 62);
-        $pdf->setCellPaddings(0, 0, 0, 0);
+        $pdf->page->addContent($pdf->font->insert($pdf->pon, 'dejavusans', '', 9)['out']);
         $html = '<table width="100%" cellpadding="5" cellspacing="0" border="0">'
             .'<thead><tr style="background-color:#16283e;color:#ffffff;font-size:8pt;font-weight:bold;">'
-            .'<th width="12%">DATA</th><th width="51%">CATEGORIA E NOTE</th><th width="20%">PAGAMENTO</th><th width="17%" align="right">IMPORTO</th>'
+            .'<th width="12%" align="center">DATA</th><th width="51%" align="left">CATEGORIA E NOTE</th><th width="20%" align="left">PAGAMENTO</th><th width="17%" align="right">IMPORTO</th>'
             .'</tr></thead><tbody>';
         foreach ($movimenti as $index => $movement) {
             $micro = $movement->getCategoria();
@@ -68,14 +61,12 @@ class PdfMovimentoService
             $color = match ($type) { 'Entrata' => '#087f5b', 'Uscita' => '#b42335', default => '#16283e' };
             $icon = $this->categoryIcon($type, $meso->getNome(), $micro->getNome());
             $background = $index % 2 === 0 ? '#ffffff' : '#f5f8fb';
-            $details = $type.' / '.$meso->getNome()."\n".$micro->getNome().($note !== '' ? "\n".$note : '');
             // Ordinary rows stay together. Oversized notes can continue across pages.
-            $height = max(14, $pdf->getStringHeight(90, $details), $pdf->getStringHeight(32, $payment));
-            $keepTogether = $height < 210 ? ' nobr="true"' : '';
+            $keepTogether = mb_strlen($note) + 70 * substr_count($note, "\n") < 2000 ? ' nobr="true"' : '';
             $cellStyle = 'border-bottom:0.5px solid #dee5ed;';
-            $html .= '<tr'.$keepTogether.' style="background-color:'.$background.';">'
+            $html .= '<tr'.$keepTogether.' style="color:#16283e;background-color:'.$background.';">'
                 .'<td width="12%" valign="top" align="center" style="'.$cellStyle.'font-size:8pt;">'.$movement->getData()->format('d/m/Y')
-                .'<br /><img src="@'.base64_encode($icon).'" width="24" height="24" /></td>'
+                .'<br /><img src="data:image/svg+xml;base64,'.base64_encode($icon).'" width="24" height="24" /></td>'
                 .'<td width="51%" valign="top" style="'.$cellStyle.'">'
                 .'<span style="font-size:7.5pt;color:#64748b;">'.self::escape($type.' / '.$meso->getNome()).'</span><br />'
                 .'<b>'.self::escape($micro->getNome()).'</b>'
@@ -89,10 +80,10 @@ class PdfMovimentoService
             $html .= '<tr><td colspan="4" align="center" style="color:#64748b;">Nessun movimento da esportare.</td></tr>';
         }
         $html .= '</tbody></table>';
-        $pdf->writeHTML($html, true, false, true, false, '');
-        $pdf->lastPage();
+        $pdf->addHTMLCell($html, PdfMovimentoTemplate::MARGINE, 76, PdfMovimentoTemplate::LARGHEZZA);
+        $pdf->numeraPagine();
 
-        return $pdf;
+        return $pdf->getOutPDFString();
     }
 
     private static function escape(?string $text): string
@@ -105,7 +96,7 @@ class PdfMovimentoService
         $svg = str_replace('currentColor', '#64748b', $this->categoryIcons->icona($macro, $meso, $micro));
         $document = new \DOMDocument();
         $document->loadXML($svg, LIBXML_NONET);
-        // TCPDF needs explicit shape styles instead of inherited SVG root styles.
+        // The PDF engine needs explicit shape styles instead of inherited SVG root styles.
         foreach ($document->getElementsByTagName('*') as $element) {
             if (!in_array($element->localName, ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'], true)) {
                 continue;
@@ -123,30 +114,21 @@ class PdfMovimentoService
     private function drawSummary(PdfMovimentoTemplate $pdf, NumberFormatter $formatter, array $totals): void
     {
         $cards = [
-            ['ENTRATE', $totals['Entrata'], [8, 127, 91], [239, 249, 245]],
-            ['USCITE', -$totals['Uscita'], [180, 35, 53], [253, 243, 244]],
-            ['SALDO', $totals['Entrata'] - $totals['Uscita'], [22, 40, 62], [240, 245, 250]],
+            ['ENTRATE', $totals['Entrata'], '#087f5b', '#eff9f5'],
+            ['USCITE', -$totals['Uscita'], '#b42335', '#fdf3f4'],
+            ['SALDO', $totals['Entrata'] - $totals['Uscita'], '#16283e', '#f0f5fa'],
         ];
+        $content = '';
         foreach ($cards as $index => [$label, $cents, $color, $background]) {
             $x = 12 + $index * 63;
-            $pdf->SetFillColor(...$background);
-            $pdf->RoundedRect($x, 45, 60, 22, 2, '1111', 'F');
-            $pdf->SetTextColor(100, 116, 139);
-            $pdf->SetFont('dejavusans', 'B', 7.5);
-            $pdf->SetXY($x + 4, 48);
-            $pdf->Cell(52, 4, $label, 0, 1);
-            $pdf->SetTextColor(...$color);
             $value = $formatter->formatCurrency($cents / 100, 'EUR');
-            $pdf->SetFont('dejavusans', 'B', 13);
-            if ($pdf->GetStringWidth($value) > 52) {
-                $pdf->SetFont('dejavusans', 'B', 9);
-            }
-            $pdf->SetXY($x + 4, 55);
-            $pdf->Cell(52, 7, $value, 0, 1);
+            $size = $pdf->larghezzaTesto($value, 13, 'B') > 52 ? 9 : 13;
+            $content .= $pdf->graph->getStartTransform()
+                .$pdf->graph->getRoundedRect($x, 45, 60, 22, 2, 2, '1111', 'f', ['fillColor' => $background])
+                .$pdf->graph->getStopTransform()
+                .$pdf->testo($label, $x + 4, 48, 52, 4, 7.5, 'B', '#64748b')
+                .$pdf->testo($value, $x + 4, 55, 52, 7, $size, 'B', $color);
         }
-        $pdf->SetFont('dejavusans', '', 7);
-        $pdf->SetTextColor(100, 116, 139);
-        $pdf->SetXY(12, 69);
-        $pdf->Cell(186, 4, 'Saldo = entrate meno uscite dei movimenti elencati.', 0, 1);
+        $pdf->page->addContent($content.$pdf->testo('Saldo = entrate meno uscite dei movimenti elencati.', 12, 69, 186, 4, 7, '', '#64748b'));
     }
 }

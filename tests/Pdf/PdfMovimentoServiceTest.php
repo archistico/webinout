@@ -21,16 +21,19 @@ class PdfMovimentoServiceTest extends TestCase
             ->setNote($note);
     }
 
+    private function pages(string $pdf): int
+    {
+        return preg_match_all('~/Type /Page\b(?!s)~', $pdf);
+    }
+
     public function testEmptyReportProducesOneValidA4Page(): void
     {
         $date = new \DateTimeImmutable('2026-11-09 23:30:00 UTC');
         $pdf = (new PdfMovimentoService())->creaPdf([], $date);
-        self::assertSame(1, $pdf->getNumPages());
-        self::assertEqualsWithDelta(210, $pdf->getPageWidth(), 0.01);
-        self::assertEqualsWithDelta(297, $pdf->getPageHeight(), 0.01);
-        $output = $pdf->Output('empty.pdf', 'S');
-        self::assertStringStartsWith('%PDF-', $output);
-        self::assertStringContainsString('%%EOF', $output);
+        self::assertSame(1, $this->pages($pdf));
+        self::assertMatchesRegularExpression('~/MediaBox \[0\.0+ 0\.0+ 595\.27\d* 841\.8[89]\d*\]~', $pdf);
+        self::assertStringStartsWith('%PDF-', $pdf);
+        self::assertStringContainsString('%%EOF', $pdf);
         self::assertSame('2026-11-09 23:30:00 +00:00', $date->format('Y-m-d H:i:s P'));
     }
 
@@ -38,8 +41,8 @@ class PdfMovimentoServiceTest extends TestCase
     {
         $movement = $this->movement(null)->setTipo(null)->setImporto(null);
         $pdf = (new PdfMovimentoService())->creaPdf([$movement], new \DateTimeImmutable('2026-11-09'));
-        self::assertSame(1, $pdf->getNumPages());
-        self::assertStringStartsWith('%PDF-', $pdf->Output('single.pdf', 'S'));
+        self::assertSame(1, $this->pages($pdf));
+        self::assertStringStartsWith('%PDF-', $pdf);
     }
 
     public function testOversizedNoteContinuesWithoutPaginationLoop(): void
@@ -48,8 +51,8 @@ class PdfMovimentoServiceTest extends TestCase
             $this->movement(str_repeat('Nota completa: città, caffè e più informazioni. ', 500)),
             $this->movement('Movimento successivo alla nota lunga.'),
         ], new \DateTimeImmutable('2026-11-09'));
-        self::assertGreaterThan(1, $pdf->getNumPages());
-        self::assertLessThan(20, $pdf->getNumPages());
-        self::assertStringStartsWith('%PDF-', $pdf->Output('long.pdf', 'S'));
+        self::assertGreaterThan(1, $this->pages($pdf));
+        self::assertLessThan(20, $this->pages($pdf));
+        self::assertStringStartsWith('%PDF-', $pdf);
     }
 }

@@ -21,6 +21,11 @@ main() {
         exit 1
     fi
 
+    if ! grep -Eq '^CRON_TOKEN=.+' .env.local; then
+        printf '\nCRON_TOKEN=%s\n' "$(php -r 'echo bin2hex(random_bytes(32));')" >> .env.local
+        echo "Aggiunto CRON_TOKEN a .env.local."
+    fi
+
     # Consistent copy of the database, before any migration. The last 10 are kept.
     if [ -f var/inout.db ]; then
         mkdir -p var/backup
@@ -33,6 +38,9 @@ main() {
     APP_ENV=prod composer install --no-dev --optimize-autoloader --no-interaction
     APP_ENV=prod php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
     APP_ENV=prod php bin/console asset-map:compile
+
+    echo "Indirizzo da chiamare ogni giorno per i ricorrenti:"
+    echo "  https://inout.supercat.dev/cron/ricorrenti/$(sed -n 's/^CRON_TOKEN=//p' .env.local | tail -n 1)"
 }
 
 main "$@"

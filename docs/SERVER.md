@@ -8,7 +8,7 @@ Prima, dal computer di sviluppo: commit di **tutti** i file, compresi quelli nuo
 
 Poi sul server:
 
-- [ ] **Controllare PHP**: serve la versione 8.2 o successiva, sia da riga di comando (`php -v`) sia per il sito.
+- [ ] **Controllare PHP**: serve la versione 8.3 o successiva, sia da riga di comando (`php -v`) sia per il sito.
 - [ ] **Controllare `.env.local`**. Se non esiste lo crea `update.sh`. Se esiste deve contenere:
   ```dotenv
   APP_ENV=prod
@@ -28,7 +28,8 @@ Poi sul server:
   bash update.sh
   ```
 - [ ] **Verificare i permessi**: l'utente del server web deve poter scrivere in `var/` (anche `var/inout.db`) e in `public/uploads/allegati/`.
-- [ ] **Controllare il cron** dei movimenti ricorrenti (vedi sotto).
+- [ ] **Cambiare l'indirizzo nel pannello dell'hosting** con quello stampato alla fine da `update.sh`, una volta al giorno. Il vecchio indirizzo non esiste più: finché non lo si cambia, i ricorrenti non vengono creati.
+- [ ] **Aprire una volta il nuovo indirizzo** nel browser: deve rispondere `OK: N movimenti creati`.
 - [ ] **Cercare gli allegati senza file** (vedi sotto). Nella copia locale sono 29 su 140.
 - [ ] **Provare il sito**:
   - la pagina di login mostra la favicon e il pulsante "mostra password" funziona;
@@ -42,15 +43,23 @@ Poi sul server:
 bash /home/sites/inout/update.sh
 ```
 
-Lo script si ferma al primo errore. Nell'ordine: scarica il codice, controlla `.env.local`, salva il database, svuota la cache, installa le dipendenze di produzione, esegue le migrazioni e compila gli asset.
+Lo script si ferma al primo errore. Nell'ordine: scarica il codice, controlla `.env.local` e aggiunge `CRON_TOKEN` se manca, salva il database, svuota la cache, installa le dipendenze di produzione, esegue le migrazioni, compila gli asset e stampa l'indirizzo per i ricorrenti.
 
 Se segnala `.env.local.php`, spostare i valori in `.env.local` e cancellare quel file, perché ha la precedenza su tutti i file `.env`.
 
 ## Movimenti ricorrenti
 
-```cron
-15 6 * * * cd /home/sites/inout && php bin/console app:processa-ricorrenti
+L'hosting non ha cron, ma può chiamare un indirizzo a orari stabiliti. L'indirizzo è:
+
 ```
+https://inout.supercat.dev/cron/ricorrenti/VALORE_DI_CRON_TOKEN
+```
+
+`CRON_TOKEN` sta in `.env.local`. Lo genera `update.sh`, che alla fine stampa l'indirizzo completo.
+
+- Se funziona risponde `OK: N movimenti creati`. Con un token sbagliato o non impostato risponde 404.
+- L'indirizzo è segreto: non va scritto nel repository. Per cambiarlo, cancellare la riga `CRON_TOKEN` da `.env.local`, rilanciare `update.sh` e aggiornare il pannello dell'hosting.
+- Da terminale si può usare anche `php bin/console app:processa-ricorrenti`.
 
 - Basta una volta al giorno. Più esecuzioni non creano doppioni e i giorni saltati vengono recuperati.
 - Il giorno è quello di Roma, qualunque sia il fuso del server.
@@ -85,5 +94,3 @@ Recuperare i file da un backup, oppure cancellare la voce dalla pagina Allegati.
 ## Problemi aperti
 
 - **Allegati pubblici**: chi conosce l'indirizzo di un file in `public/uploads/allegati/` lo scarica senza login.
-- **URL pubblico dei ricorrenti**: la rotta `app_ricorrenti_processa` in `MovimentoRicorrenteController` avvia l'elaborazione senza login e risponde con errore 500. Non crea doppioni, ma va rimossa se non è usata come cron.
-- **TCPDF**: resta alla versione 6 perché la 7 richiede di compilare i font sul server. L'avviso `PKSA-2q83-1815-s24b` è escluso in `composer.json`: riguarda le immagini remote, che il PDF non usa. Rivalutarlo se il PDF dovesse includere immagini esterne.
