@@ -6,6 +6,7 @@ use App\Repository\MacroRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MacroRepository::class)]
 class Macro
@@ -16,6 +17,8 @@ class Macro
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Nome = null;
 
     #[ORM\Column]
@@ -39,7 +42,7 @@ class Macro
         return $this->Nome;
     }
 
-    public function setNome(string $Nome): static
+    public function setNome(?string $Nome): static
     {
         $this->Nome = $Nome;
 

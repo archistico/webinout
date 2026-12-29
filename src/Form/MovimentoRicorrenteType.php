@@ -11,7 +11,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use App\Repository\MicroRepository;
 
@@ -21,7 +20,7 @@ class MovimentoRicorrenteType extends AbstractType
     {
         $builder
             ->add('Descrizione')
-            ->add('Importo', NumberType::class, [
+            ->add('Importo', ImportoType::class, [
                 'label' => 'Importo', 
                 'required' => true,
                 'attr' => [

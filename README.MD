@@ -26,61 +26,77 @@ Gestionale dei movimenti di entrata/uscita personali.
 <!-- GETTING STARTED -->
 ## Getting Started
 
-### Demo app
-```bash
-   git clone https://github.com/archistico/webinout.git
-   cd webinout
-   composer install
-   symfony console asset-map:compile
-   symfony console doctrine:database:create
-   symfony console doctrine:fixtures:load
-   symfony server:start
-```
-Email: demo@demo.com
-Password: demo
-
 ### Prerequisiti
 
-Quello che serve per far partire symfony:
-* php
-* composer
-* symfony-cli
+* PHP 8.2 o successivo, con le estensioni `pdo_sqlite`, `intl`, `curl`, `mbstring` e `xml`
+* Composer
+* Symfony CLI (per il server locale)
+
+Il database è un file SQLite: `var/inout.db`.
 
 ### Installazione
 
-_Clonare il repository._
+```bash
+git clone https://github.com/archistico/webinout.git
+cd webinout
+composer install
+php bin/console doctrine:migrations:migrate
+```
 
-1. Clone the repo
-   ```bash
-   git clone https://github.com/archistico/webinout.git
-   ```
-2. Install NPM packages
-   ```bash
-   cd webinout
-   composer install
-   ```
+### Dati demo
+
+> **Attenzione:** questo comando cancella tutti i dati presenti nel database. Usarlo solo su un'installazione nuova.
+
+```bash
+php bin/console doctrine:fixtures:load
+```
+
+Crea le categorie e l'utente demo: email `demo@demo.com`, password `demo`.
 
 <p align="right">(<a href="#readme-top">torna su</a>)</p>
 
 <!-- USAGE EXAMPLES -->
 ## Utilizzo
-Per lanciare il server
+
 ```bash
 symfony server:start
-```
-vai sul link
-<a href="https://127.0.0.1:8000">Server locale</a>
-
-Per stoppare il server
-```bash
 symfony server:stop
 ```
 
-Per compilare gli asset
+Il sito risponde su <a href="https://127.0.0.1:8000">https://127.0.0.1:8000</a>.
+
+In sviluppo non serve compilare gli asset. Se esiste `public/assets/`, le modifiche a CSS e JavaScript non si vedono: cancellare quella cartella.
+
+### Regole da conoscere
+
+* **Importi**: `1.234,56`, `1234,56` e `12.50` sono validi; `1.234` vale milleduecentotrentaquattro. Si inseriscono senza segno.
+* **Entrate e uscite** dipendono dal nome della categoria macro, `Entrata` o `Uscita`: rinominarla azzera i totali.
+* **Cancellazioni**: categorie, tipi di pagamento, progetti e tipologie si cancellano solo se non sono in uso.
+* **Fine mese**: un ricorrente del 31 cade l'ultimo giorno nei mesi più corti.
+* **Ricorrenti**: i movimenti li crea il comando `php bin/console app:processa-ricorrenti`, da lanciare ogni giorno.
+
+### Configurazione
+
+| Variabile | Significato |
+|---|---|
+| `APP_ENV` | `dev` in locale, `prod` sul server |
+| `APP_SECRET` | segreto dell'applicazione; quello vero va solo in `.env.local` |
+| `DATABASE_URL` | percorso del database |
+| `TRUSTED_PROXIES` | IP del reverse proxy, separati da virgola; mai `REMOTE_ADDR` |
+
+I valori locali o riservati vanno in `.env.local`, che non è versionato.
+
+### Test
+
 ```bash
-composer install
-php bin/console asset-map:compile
+php bin/phpunit
 ```
+
+I test usano database temporanei e la cartella `var/test-uploads/`, non i dati reali. Il comando può terminare con codice 1 anche se i test passano, per gli avvisi di deprecazione: conta la riga `OK`.
+
+### Pubblicazione sul server
+
+Aggiornamento, cron, backup e lista delle cose da fare sono in [docs/SERVER.md](docs/SERVER.md).
 
 <p align="right">(<a href="#readme-top">torna su</a>)</p>
 
@@ -92,10 +108,10 @@ php bin/console asset-map:compile
 - [ ] notifiche js
 - [ ] movimenti filtrabili
 - [ ] paginazione
-- [ ] select2
-- [ ] pdf export
-- [ ] confronto anno passato
-- [ ] spese ricorrenti
+- [x] select2
+- [x] pdf export
+- [x] confronto anno passato
+- [x] spese ricorrenti
 - [ ] gestione utenti e primo login
 
 See the [open issues](https://github.com/archistico/webinout/issues) for a full list of proposed features (and known issues).

@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\EseguitoRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: EseguitoRepository::class)]
 class Eseguito
@@ -15,12 +16,16 @@ class Eseguito
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Attivita = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $DataScadenza = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $DataEseguito = null;
 
     public function getId(): ?int
@@ -33,7 +38,7 @@ class Eseguito
         return $this->Attivita;
     }
 
-    public function setAttivita(string $Attivita): static
+    public function setAttivita(?string $Attivita): static
     {
         $this->Attivita = $Attivita;
 
@@ -45,7 +50,7 @@ class Eseguito
         return $this->DataScadenza;
     }
 
-    public function setDataScadenza(\DateTimeInterface $DataScadenza): static
+    public function setDataScadenza(?\DateTimeInterface $DataScadenza): static
     {
         $this->DataScadenza = $DataScadenza;
 
@@ -57,7 +62,7 @@ class Eseguito
         return $this->DataEseguito;
     }
 
-    public function setDataEseguito(\DateTimeInterface $DataEseguito): static
+    public function setDataEseguito(?\DateTimeInterface $DataEseguito): static
     {
         $this->DataEseguito = $DataEseguito;
 

@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\ProgettoAzioneRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProgettoAzioneRepository::class)]
 class ProgettoAzione
@@ -14,16 +15,22 @@ class ProgettoAzione
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Descrizione = null;
 
     #[ORM\ManyToOne(inversedBy: 'Azioni')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Progetto $fkProgetto = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
     private ?\DateTimeImmutable $Inizio = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\GreaterThanOrEqual(propertyPath: 'Inizio', message: 'La fine non può precedere l\'inizio.')]
     private ?\DateTimeImmutable $Fine = null;
 
     public function getId(): ?int
@@ -36,7 +43,7 @@ class ProgettoAzione
         return $this->Descrizione;
     }
 
-    public function setDescrizione(string $Descrizione): static
+    public function setDescrizione(?string $Descrizione): static
     {
         $this->Descrizione = $Descrizione;
 
@@ -60,7 +67,7 @@ class ProgettoAzione
         return $this->Inizio;
     }
 
-    public function setInizio(\DateTimeImmutable $Inizio): static
+    public function setInizio(?\DateTimeImmutable $Inizio): static
     {
         $this->Inizio = $Inizio;
 
@@ -72,7 +79,7 @@ class ProgettoAzione
         return $this->Fine;
     }
 
-    public function setFine(\DateTimeImmutable $Fine): static
+    public function setFine(?\DateTimeImmutable $Fine): static
     {
         $this->Fine = $Fine;
 

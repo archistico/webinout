@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\ProgettoTipologiaType;
 use App\Repository\ProgettoTipologiaRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 final class ProgettoTipologiaController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/progettotipologia', name: 'app_progettotipologia_lista')]
     public function Lista(ProgettoTipologiaRepository $progettoTipologiaRepository): Response
     {
@@ -52,7 +55,7 @@ final class ProgettoTipologiaController extends AbstractController
     #[Route('/admin/progettotipologia/modifica/{id}', name: 'app_progettotipologia_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, ProgettoTipologiaRepository $progettoTipologiaRepository): Response
     {
-        $elemento = $progettoTipologiaRepository->find($id);
+        $elemento = $progettoTipologiaRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(ProgettoTipologiaType::class, $elemento);
 
@@ -79,10 +82,14 @@ final class ProgettoTipologiaController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/progettotipologia/cancella/{id}/ok', name: 'app_progettotipologia_cancella_ok')]
-    public function Cancella($id, ProgettoTipologiaRepository $progettoTipologiaRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/progettotipologia/cancella/{id}/ok', name: 'app_progettotipologia_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, ProgettoTipologiaRepository $progettoTipologiaRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $progettoTipologiaRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $progettoTipologiaRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getProgetti()->isEmpty()) {
+            return $this->rifiutaCancellazione('app_progettotipologia_lista', 'La tipologia contiene progetti: spostali o cancellali prima.');
+        }
 
         $em->remove($elemento);
         $em->flush();

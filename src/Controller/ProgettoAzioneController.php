@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\ProgettoAzioneType;
 use App\Repository\ProgettoAzioneRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 final class ProgettoAzioneController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/progettoazione', name: 'app_progetto_azione_lista')]
     public function Lista(ProgettoAzioneRepository $progettoAzioneRepository): Response
     {
@@ -52,7 +55,7 @@ final class ProgettoAzioneController extends AbstractController
     #[Route('/admin/progettoazione/modifica/{id}', name: 'app_progetto_azione_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, ProgettoAzioneRepository $progettoAzioneRepository): Response
     {
-        $elemento = $progettoAzioneRepository->find($id);
+        $elemento = $progettoAzioneRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(ProgettoAzioneType::class, $elemento);
 
@@ -79,10 +82,11 @@ final class ProgettoAzioneController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/progettoazione/cancella/{id}/ok', name: 'app_progetto_azione_cancella_ok')]
-    public function Cancella($id, ProgettoAzioneRepository $progettoAzioneRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/progettoazione/cancella/{id}/ok', name: 'app_progetto_azione_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, ProgettoAzioneRepository $progettoAzioneRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $progettoAzioneRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $progettoAzioneRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
 
         $em->remove($elemento);
         $em->flush();

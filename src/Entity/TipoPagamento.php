@@ -6,6 +6,7 @@ use App\Repository\TipoPagamentoRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: TipoPagamentoRepository::class)]
 class TipoPagamento
@@ -16,9 +17,11 @@ class TipoPagamento
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Descrizione = null;
 
-    #[ORM\OneToMany(mappedBy: 'Tipo', targetEntity: Movimento::class, orphanRemoval: true)]
+    #[ORM\OneToMany(mappedBy: 'Tipo', targetEntity: Movimento::class)]
     private Collection $movimenti;
 
     public function __construct()
@@ -36,7 +39,7 @@ class TipoPagamento
         return $this->Descrizione;
     }
 
-    public function setDescrizione(string $Descrizione): static
+    public function setDescrizione(?string $Descrizione): static
     {
         $this->Descrizione = $Descrizione;
 

@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MovimentoRepository::class)]
 class Movimento
@@ -17,17 +18,22 @@ class Movimento
     private ?int $id = null;
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $Data = null;
 
     #[ORM\ManyToOne(inversedBy: 'movimenti')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Micro $Categoria = null;
 
     #[ORM\Column(nullable: true)]
+    #[Assert\NotNull]
+    #[Assert\PositiveOrZero]
     private ?float $Importo = null;
 
     #[ORM\ManyToOne(inversedBy: 'movimenti')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?TipoPagamento $Tipo = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -51,7 +57,7 @@ class Movimento
         return $this->Data;
     }
 
-    public function setData(\DateTimeInterface $Data): static
+    public function setData(?\DateTimeInterface $Data): static
     {
         $this->Data = $Data;
 

@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\ScadenzaType;
 use App\Repository\ScadenzaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 class ScadenzaController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/scadenza', name: 'app_scadenza_lista')]
     public function Lista(ScadenzaRepository $repo): Response
     {
@@ -53,7 +56,7 @@ class ScadenzaController extends AbstractController
     #[Route('/admin/scadenza/modifica/{id}', name: 'app_scadenza_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, ScadenzaRepository $repo): Response
     {
-        $elemento = $repo->find($id);
+        $elemento = $repo->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(ScadenzaType::class, $elemento);
 
@@ -81,10 +84,11 @@ class ScadenzaController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/scadenza/cancella/{id}/ok', name: 'app_scadenza_cancella_ok')]
-    public function Cancella($id, ScadenzaRepository $repo, EntityManagerInterface $em): Response
+    #[Route('/admin/scadenza/cancella/{id}/ok', name: 'app_scadenza_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, ScadenzaRepository $repo, EntityManagerInterface $em): Response
     {
-        $elemento = $repo->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $repo->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
 
         $em->remove($elemento);
         $em->flush();
@@ -95,7 +99,7 @@ class ScadenzaController extends AbstractController
     #[Route('/admin/scadenza/mostra/{id}', name: 'app_scadenza_mostra')]
     public function Mostra($id, ScadenzaRepository $repo, EntityManagerInterface $em): Response
     {
-        $elemento = $repo->findOneBy(['id' => $id]);        
+        $elemento = $repo->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
 
         return $this->render('scadenza/mostra.html.twig', [
             'elemento' => $elemento,

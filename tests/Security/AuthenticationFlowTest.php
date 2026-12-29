@@ -216,4 +216,37 @@ class AuthenticationFlowTest extends WebTestCase
         $this->submit($this->browser->getCrawler()->filter('input[name="_csrf_token"]')->attr('value'));
         self::assertResponseRedirects('/login', 302, 'Correct credentials cannot bypass an active rate limit');
     }
+
+    public function testForwardedAddressCannotBypassThrottling(): void
+    {
+        $address = '198.51.100.'.random_int(1, 254);
+        $previous = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = $address;
+        try {
+            for ($i = 1; $i <= 5; ++$i) {
+                $server = ['REMOTE_ADDR' => $address, 'HTTP_X_FORWARDED_FOR' => "203.0.113.$i"];
+                $token = $this->browser->request('GET', '/login', [], [], $server)->filter('input[name="_csrf_token"]')->attr('value');
+                $this->browser->request('POST', '/login', ['_username' => $this->email, '_password' => 'errata', '_csrf_token' => $token], [], $server);
+                self::assertSame($address, $this->browser->getRequest()->getClientIp());
+            }
+            $this->browser->followRedirect();
+            self::assertSelectorTextContains('[role="alert"]', 'minut');
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['REMOTE_ADDR']);
+            } else {
+                $_SERVER['REMOTE_ADDR'] = $previous;
+            }
+        }
+    }
+
+    public function testLoginPageHasTheFavicon(): void
+    {
+        $crawler = $this->browser->request('GET', '/login');
+        $icons = $crawler->filter('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]');
+        self::assertCount(4, $icons);
+        foreach ($icons as $icon) {
+            self::assertFileExists(dirname(__DIR__, 2).'/public'.strtok($icon->getAttribute('href'), '?'));
+        }
+    }
 }

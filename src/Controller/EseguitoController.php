@@ -2,19 +2,23 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Entity\Eseguito;
 use App\Form\EseguitoType;
 use App\Form\ScadenzaEseguitoType;
 use App\Repository\EseguitoRepository;
 use App\Repository\ScadenzaRepository;
+use App\Support\Calendario;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 class EseguitoController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/eseguito', name: 'app_eseguito_lista')]
     public function Lista(EseguitoRepository $repo): Response
     {
@@ -56,7 +60,7 @@ class EseguitoController extends AbstractController
     #[Route('/admin/eseguito/modifica/{id}', name: 'app_eseguito_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, EseguitoRepository $repo): Response
     {
-        $elemento = $repo->find($id);
+        $elemento = $repo->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(EseguitoType::class, $elemento);
 
@@ -84,10 +88,11 @@ class EseguitoController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/eseguito/cancella/{id}/ok', name: 'app_eseguito_cancella_ok')]
-    public function Cancella($id, EseguitoRepository $repo, EntityManagerInterface $em): Response
+    #[Route('/admin/eseguito/cancella/{id}/ok', name: 'app_eseguito_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, EseguitoRepository $repo, EntityManagerInterface $em): Response
     {
-        $elemento = $repo->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $repo->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
 
         $em->remove($elemento);
         $em->flush();
@@ -98,7 +103,7 @@ class EseguitoController extends AbstractController
     #[Route('/admin/eseguito/mostra/{id}', name: 'app_eseguito_mostra')]
     public function Mostra($id, EseguitoRepository $repo, EntityManagerInterface $em): Response
     {
-        $elemento = $repo->findOneBy(['id' => $id]);        
+        $elemento = $repo->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
 
         return $this->render('eseguito/mostra.html.twig', [
             'elemento' => $elemento,
@@ -108,7 +113,7 @@ class EseguitoController extends AbstractController
     #[Route('/admin/eseguito/nuovo/{id}', name: 'app_eseguito_nuovo_scadenza')]
     public function NuovoDaScadenza($id, Request $request, EntityManagerInterface $em, EseguitoRepository $repo, ScadenzaRepository $repoScadenza): Response
     {
-        $elemento = $repoScadenza->find($id);
+        $elemento = $repoScadenza->find($id) ?? throw $this->createNotFoundException();
         $eseguito = new Eseguito();
         $eseguito
             ->setAttivita($elemento->getAttivita())
@@ -119,56 +124,19 @@ class EseguitoController extends AbstractController
         $form->handleRequest($request);
         if($form->isSubmitted() && $form->isValid()) {
 
-            $params = $request->request->all();
-            $differisci = $params['scadenza_eseguito']['Differisci'];
-
-            /*
-            'Anno'
-            'Biennio'
-            'Decennio'
-            'Mese'
-            'Semestre'
-            'Quadriennio'
-            'Quinquennio'
-            */
-
-            $intervalloQt = '';
-            switch ($differisci) {
-                case 'Anno':
-                    $intervalloQt = 'P1Y';
-                    break;
-                case 'Biennio':
-                    $intervalloQt = 'P2Y';
-                    break;
-                case 'Quadriennio':
-                    $intervalloQt = 'P4Y';
-                    break;
-                case 'Quinquennio':
-                    $intervalloQt = 'P5Y';
-                    break;
-                case 'Decennio':
-                    $intervalloQt = 'P10Y';
-                    break;
-                case 'Semestre':
-                    $intervalloQt = 'P6M';
-                    break;
-                case 'Mese':
-                    $intervalloQt = 'P1M';
-                    break;
-                case 'Settimana':
-                    $intervalloQt = 'P7D';
-                    break;
-                
-                default:
-                    $intervalloQt = 'P1D';
-                    break;
-            }
-
-            $dataScadenza = \DateTime::createFromInterface($elemento->getDataScadenza());
-            $intervallo = new \DateInterval($intervalloQt);
-            $dataScadenza->add($intervallo);
-
-            $elemento->setDataScadenza($dataScadenza);
+            $mesi = match ($form->get('Differisci')->getData()) {
+                'Mese' => 1,
+                'Semestre' => 6,
+                'Anno' => 12,
+                'Biennio' => 24,
+                'Quadriennio' => 48,
+                'Quinquennio' => 60,
+                'Decennio' => 120,
+                default => 0, // Settimana
+            };
+            $elemento->setDataScadenza($mesi > 0
+                ? Calendario::aggiungiMesi($elemento->getDataScadenza(), $mesi)
+                : \DateTime::createFromInterface($elemento->getDataScadenza())->modify('+7 days'));
             $em->persist($elemento);
 
             $eseguito = $form->getData();

@@ -41,19 +41,6 @@ class MovimentoRicorrenteRepository extends ServiceEntityRepository
         ;
     }
 
-    public function findRicorrenti(\DateTime $oggi): array
-    {
-        return $this->createQueryBuilder('r')
-            ->where('r.Attivo = :attivo')
-            ->andWhere('r.Inizio <= :oggi')
-            ->andWhere('r.Fine IS NULL OR r.Fine >= :oggi')
-            ->setParameter('attivo', true)
-            ->setParameter('oggi', $oggi)
-            ->setParameter('giornoPagamento', $oggi->format('j'))
-            ->getQuery()
-            ->getResult();
-    }
-
 //    /**
 //     * @return MovimentoRicorrente[] Returns an array of MovimentoRicorrente objects
 //     */

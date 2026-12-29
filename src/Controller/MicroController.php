@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\MicroType;
 use App\Repository\MicroRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 class MicroController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/micro', name: 'app_categoria_micro_lista')]
     public function Lista(MicroRepository $microRepository): Response
     {
@@ -53,7 +56,7 @@ class MicroController extends AbstractController
     #[Route('/admin/micro/modifica/{id}', name: 'app_categoria_micro_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, MicroRepository $microRepository): Response
     {
-        $elemento = $microRepository->find($id);
+        $elemento = $microRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(MicroType::class, $elemento);
 
@@ -81,10 +84,14 @@ class MicroController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/micro/cancella/{id}/ok', name: 'app_categoria_micro_cancella_ok')]
-    public function Cancella($id, MicroRepository $microRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/micro/cancella/{id}/ok', name: 'app_categoria_micro_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, MicroRepository $microRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $microRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $microRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getMovimenti()->isEmpty() || !$elemento->getMovimentiRicorrenti()->isEmpty()) {
+            return $this->rifiutaCancellazione('app_categoria_micro_lista', 'La categoria micro è usata da movimenti o ricorrenti e non può essere cancellata.');
+        }
 
         $em->remove($elemento);
         $em->flush();

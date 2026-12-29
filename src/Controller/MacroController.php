@@ -2,17 +2,20 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\MacroType;
 use App\Repository\MacroRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 
 class MacroController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/macro', name: 'app_categoria_macro_lista')]
     public function Lista(MacroRepository $macroRepository): Response
     {
@@ -54,7 +57,7 @@ class MacroController extends AbstractController
     #[Route('/admin/macro/modifica/{id}', name: 'app_categoria_macro_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, MacroRepository $macroRepository): Response
     {
-        $elemento = $macroRepository->find($id);
+        $elemento = $macroRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(MacroType::class, $elemento);
 
@@ -82,10 +85,14 @@ class MacroController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/macro/cancella/{id}/ok', name: 'app_categoria_macro_cancella_ok')]
-    public function Cancella($id, MacroRepository $macroRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/macro/cancella/{id}/ok', name: 'app_categoria_macro_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, MacroRepository $macroRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $macroRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $macroRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getMesos()->isEmpty()) {
+            return $this->rifiutaCancellazione('app_categoria_macro_lista', 'La categoria macro contiene categorie meso: spostale o cancellale prima.');
+        }
 
         $em->remove($elemento);
         $em->flush();

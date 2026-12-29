@@ -6,6 +6,7 @@ use App\Repository\MesoRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MesoRepository::class)]
 class Meso
@@ -17,9 +18,12 @@ class Meso
 
     #[ORM\ManyToOne(inversedBy: 'mesos')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Macro $Padre = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Nome = null;
 
     #[ORM\Column]
@@ -55,7 +59,7 @@ class Meso
         return $this->Nome;
     }
 
-    public function setNome(string $Nome): static
+    public function setNome(?string $Nome): static
     {
         $this->Nome = $Nome;
 

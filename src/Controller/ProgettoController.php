@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\ProgettoType;
 use App\Repository\ProgettoRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 final class ProgettoController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/progetto', name: 'app_progetto_lista')]
     public function Lista(ProgettoRepository $progettoRepository): Response
     {
@@ -52,7 +55,7 @@ final class ProgettoController extends AbstractController
     #[Route('/admin/progetto/modifica/{id}', name: 'app_progetto_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, ProgettoRepository $progettoRepository): Response
     {
-        $elemento = $progettoRepository->find($id);
+        $elemento = $progettoRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(ProgettoType::class, $elemento);
 
@@ -79,10 +82,14 @@ final class ProgettoController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/progetto/cancella/{id}/ok', name: 'app_progetto_cancella_ok')]
-    public function Cancella($id, ProgettoRepository $progettoRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/progetto/cancella/{id}/ok', name: 'app_progetto_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, ProgettoRepository $progettoRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $progettoRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $progettoRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getAzioni()->isEmpty()) {
+            return $this->rifiutaCancellazione('app_progetto_lista', 'Il progetto contiene azioni: cancellale prima.');
+        }
 
         $em->remove($elemento);
         $em->flush();

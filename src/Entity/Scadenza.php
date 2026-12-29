@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ScadenzaRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ScadenzaRepository::class)]
 class Scadenza
@@ -15,9 +16,12 @@ class Scadenza
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Attivita = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
+    #[Assert\NotNull]
     private ?\DateTimeInterface $DataScadenza = null;
 
     public function getId(): ?int
@@ -30,7 +34,7 @@ class Scadenza
         return $this->Attivita;
     }
 
-    public function setAttivita(string $Attivita): static
+    public function setAttivita(?string $Attivita): static
     {
         $this->Attivita = $Attivita;
 
@@ -42,7 +46,7 @@ class Scadenza
         return $this->DataScadenza;
     }
 
-    public function setDataScadenza(\DateTimeInterface $DataScadenza): static
+    public function setDataScadenza(?\DateTimeInterface $DataScadenza): static
     {
         $this->DataScadenza = $DataScadenza;
 

@@ -10,7 +10,7 @@
 				{% for elemento in lista %}
 					<h1 class="mb-0 mt-2">{{ elemento.Anno }}</h1>
 					{{ elemento.MacroNome }} | {{ elemento.MesoNome }} | {{ elemento.MicroNome }}<br>
-                    {{ elemento.Totale|format_currency('EUR', {rounding_mode: 'floor'}, locale='it') }}<br>
+                    {{ elemento.Totale|format_currency('EUR', locale='it') }}<br>
 				{% endfor %}
 			</div>
 		</div>

@@ -10,13 +10,7 @@
 			InOut - {% block title %}{% endblock %}
 		</title>
 
-		<link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon/apple-touch-icon.png') }}"> 
-		<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon/favicon-32x32.png') }}">
-		<link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon/favicon-16x16.png') }}">
-		<link rel="manifest" href="{{ asset('favicon/site.webmanifest') }}">
-		<link rel="mask-icon" href="{{ asset('favicon/safari-pinned-tab.svg') }}" color="#222222">
-		<meta name="msapplication-TileColor" content="#222222">
-		<meta name="theme-color" content="#222222">
+		{% include 'partial/_favicon.html.twig' %}
 
 		{% block stylesheets %}
 			<!-- CSS files -->
@@ -45,6 +39,11 @@
 					<div class="container-xl">
 						<div class="row">
 							<div class="col-12">
+							{% for tipo, messaggi in app.flashes %}
+								{% for messaggio in messaggi %}
+									<div class="alert alert-{{ tipo == 'error' ? 'danger' : tipo }}" role="alert">{{ messaggio }}</div>
+								{% endfor %}
+							{% endfor %}
 							{% block body %}{% endblock %}
 							</div>
 						</div>

@@ -4,8 +4,10 @@ namespace App\Service;
 
 use App\Entity\Movimento;
 use App\Entity\MovimentoRicorrente;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Repository\MovimentoRicorrenteRepository;
+use App\Support\Calendario;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
 
 class MovimentoRicorrenteService
 {
@@ -14,76 +16,108 @@ class MovimentoRicorrenteService
         private MovimentoRicorrenteRepository $repo
     ) {}
 
-    public function processaMovimentoRicorrente(): void
+    /**
+     * Creates the movements due since the last run, today included.
+     * Safe to run more than once a day; missed days are recovered.
+     */
+    public function processaMovimentoRicorrente(?\DateTimeImmutable $adesso = null): int
     {
-        $lista_ricorrenti = $this->repo->findAll();
-        $oggi = new \DateTime('today');
+        $oggi = $this->oggi($adesso);
+        $ieri = $oggi->modify('-1 day')->format('Y-m-d');
 
-        foreach ($lista_ricorrenti as $ricorrente) {
-            if ($ricorrente->isAttivo()) {
-                $listaPagamenti = $this->listaPagamenti($ricorrente);
-                
-                if (in_array($oggi, $listaPagamenti)){
-                    $this->aggiuntiMovimentoRicorrente($ricorrente, $oggi);
+        return $this->entityManager->wrapInTransaction(function () use ($oggi, $ieri): int {
+            $creati = 0;
+            foreach ($this->repo->findBy(['Attivo' => true]) as $ricorrente) {
+                $ultima = $ricorrente->getUltimaElaborazione();
+                $dopo = $ultima?->format('Y-m-d') ?? $ieri;
+                if ($dopo >= $oggi->format('Y-m-d') || !$this->prenota($ricorrente, $oggi)) {
+                    continue;
                 }
-            }            
+                foreach ($this->listaPagamenti($ricorrente, $oggi) as $data) {
+                    $giorno = $data->format('Y-m-d');
+                    if ($giorno <= $dopo || $giorno > $oggi->format('Y-m-d')) {
+                        continue;
+                    }
+                    $movimento = $this->creaMovimento($ricorrente, $data);
+                    // Records older than this tracking may already have been processed today.
+                    if ($ultima === null && $this->esiste($movimento)) {
+                        continue;
+                    }
+                    $this->entityManager->persist($movimento);
+                    ++$creati;
+                }
+            }
+
+            return $creati;
+        });
+    }
+
+    /** Conditional update: of two simultaneous runs only one gets the day. */
+    private function prenota(MovimentoRicorrente $ricorrente, \DateTimeImmutable $oggi): bool
+    {
+        $giorno = new \DateTime($oggi->format('Y-m-d'));
+        $righe = $this->entityManager->createQuery(
+            'UPDATE '.MovimentoRicorrente::class.' r SET r.UltimaElaborazione = :oggi
+             WHERE r.id = :id AND (r.UltimaElaborazione IS NULL OR r.UltimaElaborazione < :oggi)'
+        )->setParameter('oggi', $giorno, Types::DATE_MUTABLE)->setParameter('id', $ricorrente->getId())->execute();
+        if ($righe === 1) {
+            $ricorrente->setUltimaElaborazione($giorno);
         }
 
-        $this->entityManager->flush();
+        return $righe === 1;
     }
 
-    private function aggiuntiMovimentoRicorrente(MovimentoRicorrente $ricorrente, \DateTime $data): void
+    private function creaMovimento(MovimentoRicorrente $ricorrente, \DateTime $data): Movimento
     {
-        $movimento = new Movimento();
-        $movimento->setData($data);
-        $movimento->setCategoria($ricorrente->getCategoria());
-        $movimento->setImporto($ricorrente->getImporto());
-        $movimento->setTipo($ricorrente->getTipo());
-        $movimento->setNote("Ricorrente: ".$ricorrente->getDescrizione());
-        
-        $this->entityManager->persist($movimento);
+        return (new Movimento())
+            ->setData($data)
+            ->setCategoria($ricorrente->getCategoria())
+            ->setImporto($ricorrente->getImporto())
+            ->setTipo($ricorrente->getTipo())
+            ->setNote('Ricorrente: '.$ricorrente->getDescrizione());
     }
 
-    public function listaPagamenti(MovimentoRicorrente $movimento): array
+    private function esiste(Movimento $movimento): bool
     {
-        $inizio = $movimento->getInizio();
+        return $this->entityManager->getRepository(Movimento::class)->count([
+            'Data' => $movimento->getData(),
+            'Categoria' => $movimento->getCategoria(),
+            'Note' => $movimento->getNote(),
+        ]) > 0;
+    }
+
+    /** @return \DateTime[] payment days up to the end date, or up to the next one if there is no end */
+    public function listaPagamenti(MovimentoRicorrente $movimento, ?\DateTimeImmutable $adesso = null): array
+    {
+        $mesi = match ($movimento->getFrequenza()) {
+            'Settimanale' => 0,
+            'Mensile' => 1,
+            'Trimestrale' => 3,
+            'Quadrimestrale' => 4,
+            'Semestrale' => 6,
+            'Annuale' => 12,
+            default => throw new \LogicException(sprintf('Frequenza non gestita: "%s".', $movimento->getFrequenza())),
+        };
+        $inizio = new \DateTime($movimento->getInizio()->format('Y-m-d'));
         $fine = $movimento->getFine();
-        $frequenza = $movimento->getFrequenza();
-
-        switch ($frequenza) {
-            case "Settimanale":
-                $intervallo = new \DateInterval('P1W');
-                break;
-            case "Mensile":
-                $intervallo = new \DateInterval('P1M');
-                break;
-            case "Trimestrale":
-                $intervallo = new \DateInterval('P3M');
-                break;
-            case "Quadrimestrale":
-                $intervallo = new \DateInterval('P4M');    
-                break;
-            case "Semestrale":
-                $intervallo = new \DateInterval('P6M');
-                break;
-            case "Annuale":
-                $intervallo = new \DateInterval('P1Y');
-                break;
+        if ($fine === null) {
+            $oggi = $this->oggi($adesso);
+            $fine = $mesi > 0 ? Calendario::aggiungiMesi($oggi, $mesi) : $oggi->modify('+7 days');
         }
 
-        if ($fine == null) {
-            $fine = new \DateTime('today');
-            $fine->add($intervallo);
+        $pagamenti = [];
+        // Always count from the start date, so that a 31st does not drift to the 28th.
+        for ($n = 0; ; ++$n) {
+            $data = $mesi > 0 ? Calendario::aggiungiMesi($inizio, $n * $mesi) : (clone $inizio)->modify('+'.($n * 7).' days');
+            if ($data->format('Y-m-d') > $fine->format('Y-m-d')) {
+                return $pagamenti;
+            }
+            $pagamenti[] = $data;
         }
+    }
 
-        $listaPagamenti = [];
-        $nextDate = \DateTime::createFromFormat('!Y-m-d', $inizio->format('Y-m-d')); // !Y-m-d crea senza time
-        do {
-            $listaPagamenti[] = $nextDate;
-            $nextDate = \DateTime::createFromFormat('!Y-m-d', $nextDate->format('Y-m-d'));
-            $nextDate = $nextDate->add($intervallo);            
-        } while ($nextDate->format('Y-m-d') <= $fine->format('Y-m-d'));
-
-        return $listaPagamenti;
+    private function oggi(?\DateTimeImmutable $adesso): \DateTimeImmutable
+    {
+        return ($adesso ?? new \DateTimeImmutable())->setTimezone(new \DateTimeZone('Europe/Rome'))->setTime(0, 0);
     }
 }

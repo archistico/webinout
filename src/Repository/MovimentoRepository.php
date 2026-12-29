@@ -59,25 +59,6 @@ class MovimentoRepository extends ServiceEntityRepository
         ;
     }
 
-    public function SommaImporti(): array
-    {
-        return $this
-            ->createQueryBuilder('m')
-            ->select('micro.Nome As MicroNome')
-            ->addselect('meso.Nome As MesoNome')
-            ->addselect('macro.Nome As MacroNome')
-            ->addSelect('SUM(m.Importo) as Totale')
-            ->innerJoin('m.Categoria', 'micro', 'WITH', 'm.Categoria = micro.id')
-            ->innerJoin('micro.Padre', 'meso', 'WITH', 'micro.Padre = meso.id')
-            ->innerJoin('meso.Padre', 'macro', 'WITH', 'meso.Padre = macro.id')
-            ->groupBy('micro.id')
-            ->addGroupBy('meso.id')
-            ->addGroupBy('macro.id')
-            ->getQuery()
-            ->getResult()
-        ;
-    }
-
     public function SommaImportiAnni(): array
     {
         $qb = $this->createQueryBuilder('m');
@@ -101,32 +82,6 @@ class MovimentoRepository extends ServiceEntityRepository
             ->getQuery();
 
         return $query
-            ->getResult()
-        ;
-    }
-
-    /**
-    * @return Movimento[] Somma lista movimenti per categorie
-    */
-    public function listaSommaPerCategorie(): array
-    {
-        return $this
-            ->createQueryBuilder('m')
-            ->addselect('micro.Nome As MicroNome')
-            ->addselect('meso.Nome As MesoNome')
-            ->addselect('macro.Nome As MacroNome')
-            ->addSelect('SUM(m.Importo) as Totale')
-            ->innerJoin('m.Categoria', 'micro', 'WITH', 'm.Categoria = micro.id')
-            ->innerJoin('micro.Padre', 'meso', 'WITH', 'micro.Padre = meso.id')
-            ->innerJoin('meso.Padre', 'macro', 'WITH', 'meso.Padre = macro.id')
-            ->orderBy('SUM(m.Importo)', 'DESC')
-            ->addOrderBy('macro.Nome', 'ASC')
-            ->addOrderBy('meso.Nome', 'ASC')
-            ->addOrderBy('micro.Nome', 'ASC')
-            ->addGroupBy('macro.Nome')
-            ->addGroupBy('meso.Nome')
-            ->addGroupBy('micro.Nome')
-            ->getQuery()
             ->getResult()
         ;
     }

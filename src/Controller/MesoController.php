@@ -2,16 +2,19 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
 use App\Form\MesoType;
 use App\Repository\MesoRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 class MesoController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/meso', name: 'app_categoria_meso_lista')]
     public function Lista(MesoRepository $mesoRepository): Response
     {
@@ -53,7 +56,7 @@ class MesoController extends AbstractController
     #[Route('/admin/meso/modifica/{id}', name: 'app_categoria_meso_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, MesoRepository $mesoRepository): Response
     {
-        $elemento = $mesoRepository->find($id);
+        $elemento = $mesoRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(MesoType::class, $elemento);
 
@@ -81,10 +84,14 @@ class MesoController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/meso/cancella/{id}/ok', name: 'app_categoria_meso_cancella_ok')]
-    public function Cancella($id, MesoRepository $mesoRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/meso/cancella/{id}/ok', name: 'app_categoria_meso_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, MesoRepository $mesoRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $mesoRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $mesoRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getMicros()->isEmpty()) {
+            return $this->rifiutaCancellazione('app_categoria_meso_lista', 'La categoria meso contiene categorie micro: spostale o cancellale prima.');
+        }
 
         $em->remove($elemento);
         $em->flush();

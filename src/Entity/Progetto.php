@@ -6,6 +6,7 @@ use App\Repository\ProgettoRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProgettoRepository::class)]
 class Progetto
@@ -16,6 +17,8 @@ class Progetto
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Descrizione = null;
 
     /**
@@ -26,6 +29,7 @@ class Progetto
 
     #[ORM\ManyToOne(inversedBy: 'Progetti')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?ProgettoTipologia $fkProgettoTipologia = null;
 
     public function __construct()
@@ -43,7 +47,7 @@ class Progetto
         return $this->Descrizione;
     }
 
-    public function setDescrizione(string $Descrizione): static
+    public function setDescrizione(?string $Descrizione): static
     {
         $this->Descrizione = $Descrizione;
 

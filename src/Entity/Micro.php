@@ -6,6 +6,7 @@ use App\Repository\MicroRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MicroRepository::class)]
 class Micro
@@ -17,15 +18,18 @@ class Micro
 
     #[ORM\ManyToOne(inversedBy: 'micros')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Meso $Padre = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $Nome = null;
 
     #[ORM\Column]
     private ?bool $Invio = null;
 
-    #[ORM\OneToMany(mappedBy: 'Categoria', targetEntity: Movimento::class, orphanRemoval: true)]
+    #[ORM\OneToMany(mappedBy: 'Categoria', targetEntity: Movimento::class)]
     private Collection $movimenti;
 
     #[ORM\OneToMany(mappedBy: 'Categoria', targetEntity: MovimentoRicorrente::class)]
@@ -59,7 +63,7 @@ class Micro
         return $this->Nome;
     }
 
-    public function setNome(string $Nome): static
+    public function setNome(?string $Nome): static
     {
         $this->Nome = $Nome;
 

@@ -2,16 +2,20 @@
 
 namespace App\Controller;
 
+use App\Support\CancellazioneTrait;
+use App\Entity\MovimentoRicorrente;
 use App\Form\TipoPagamentoType;
 use App\Repository\TipoPagamentoRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Doctrine\ORM\EntityManagerInterface;
 
 class TipoPagamentoController extends AbstractController
 {
+    use CancellazioneTrait;
+
     #[Route('/admin/tipopagamento', name: 'app_tipopagamento_lista')]
     public function Lista(TipoPagamentoRepository $tipoPagamentoRepository): Response
     {
@@ -53,7 +57,7 @@ class TipoPagamentoController extends AbstractController
     #[Route('/admin/tipopagamento/modifica/{id}', name: 'app_tipopagamento_modifica')]
     public function Modifica($id, Request $request, EntityManagerInterface $em, TipoPagamentoRepository $tipoPagamentoRepository): Response
     {
-        $elemento = $tipoPagamentoRepository->find($id);
+        $elemento = $tipoPagamentoRepository->find($id) ?? throw $this->createNotFoundException();
 
         $form = $this->createForm(TipoPagamentoType::class, $elemento);
 
@@ -81,10 +85,14 @@ class TipoPagamentoController extends AbstractController
         ]);
     }
 
-    #[Route('/admin/tipopagamento/cancella/{id}/ok', name: 'app_tipopagamento_cancella_ok')]
-    public function Cancella($id, TipoPagamentoRepository $tipoPagamentoRepository, EntityManagerInterface $em): Response
+    #[Route('/admin/tipopagamento/cancella/{id}/ok', name: 'app_tipopagamento_cancella_ok', methods: ['POST'])]
+    public function Cancella($id, Request $request, TipoPagamentoRepository $tipoPagamentoRepository, EntityManagerInterface $em): Response
     {
-        $elemento = $tipoPagamentoRepository->findOneBy(['id' => $id]);
+        $this->verificaCancellazione($request);
+        $elemento = $tipoPagamentoRepository->findOneBy(['id' => $id]) ?? throw $this->createNotFoundException();
+        if (!$elemento->getMovimenti()->isEmpty() || $em->getRepository(MovimentoRicorrente::class)->count(['Tipo' => $elemento]) > 0) {
+            return $this->rifiutaCancellazione('app_tipopagamento_lista', 'Il tipo di pagamento è usato da movimenti o ricorrenti e non può essere cancellato.');
+        }
 
         $em->remove($elemento);
         $em->flush();
